@@ -36,9 +36,9 @@ int get_last_error()
 #endif
 }
 
-int sread(socket_t fd, void *target, int len)
+int sread(socket_t fd, void* target, int len)
 {
-    char *t = target;
+    char* t = target;
     while (len) {
         int r = recv(fd, t, len, 0);
         if (r == __SOCKET_ERROR || r == 0) {
@@ -55,9 +55,9 @@ int sread(socket_t fd, void *target, int len)
     return 1;
 }
 
-int swrite(socket_t fd, void *target, int len)
+int swrite(socket_t fd, void* target, int len)
 {
-    char *t = target;
+    char* t = target;
     while (len) {
         int r = send(fd, t, len, 0);
         if (r == __SOCKET_ERROR || r == 0) {
@@ -75,18 +75,18 @@ int swrite(socket_t fd, void *target, int len)
 }
 
 /* ch347操作相关函数 */
-int ch347_open(dev_ctx *ch347_ctx)
+int ch347_open(dev_ctx* ch347_ctx)
 {
     int ret = 0;
 #if PLATFORM_WINDOWS
     if (CH347OpenDevice(ch347_ctx->usb_index) != INVALID_HANDLE_VALUE) {
         printf("Open CH347 Succes.\n");
-    } else {
-        printf("Open CH347 fail.\n");
+    }
+    else {
         return -1;
     }
 
-    CH347SetTimeout(ch347_ctx->usb_index, 1000, 1000);
+    CH347SetTimeout(ch347_ctx->usb_index, 2000, 2000);
 #else
     if (ch347_ctx->dev_handle == NULL)
         return -1;
@@ -114,7 +114,7 @@ int ch347_open(dev_ctx *ch347_ctx)
     return 0;
 }
 
-int ch347_close(dev_ctx *ch347_ctx)
+int ch347_close(dev_ctx* ch347_ctx)
 {
 #if PLATFORM_WINDOWS
     CH347CloseDevice(ch347_ctx->usb_index);
@@ -125,7 +125,7 @@ int ch347_close(dev_ctx *ch347_ctx)
     return 0;
 }
 
-int ch347_jtag_init(dev_ctx *ch347_ctx, uint8_t clock)
+int ch347_jtag_init(dev_ctx* ch347_ctx, uint8_t clock)
 {
     int ret = 0;
 #if PLATFORM_WINDOWS
@@ -159,12 +159,12 @@ int ch347_jtag_init(dev_ctx *ch347_ctx, uint8_t clock)
         return -1;
 
     retVal = ((cmdBuf[0] == CH347_CMD_JTAG_INIT) &&
-              (cmdBuf[CH347_CMD_HEADER] == 0));
+        (cmdBuf[CH347_CMD_HEADER] == 0));
 #endif
     return 0;
 }
 
-int ch347_write(dev_ctx *ch347_ctx, uint8_t *data, uint32_t *len)
+int ch347_write(dev_ctx* ch347_ctx, uint8_t* data, uint32_t* len)
 {
     int ret = 0;
 #if PLATFORM_WINDOWS
@@ -178,10 +178,10 @@ int ch347_write(dev_ctx *ch347_ctx, uint8_t *data, uint32_t *len)
 #else
     int tmp_length = 0;
     ret = libusb_bulk_transfer(ch347_ctx->op_handle,
-                               CH347_EP_OUT,
-                               (char *)data,
-                               *len,
-                               &tmp_length, 100);
+        CH347_EP_OUT,
+        (char*)data,
+        *len,
+        &tmp_length, 100);
     *len = tmp_length;
 
     if (ret < 0) {
@@ -192,7 +192,7 @@ int ch347_write(dev_ctx *ch347_ctx, uint8_t *data, uint32_t *len)
     return true;
 }
 
-int ch347_read(dev_ctx *ch347_ctx, uint8_t *data, uint32_t *len)
+int ch347_read(dev_ctx* ch347_ctx, uint8_t* data, uint32_t* len)
 {
     int ret = 0;
 #if PLATFORM_WINDOWS
@@ -207,10 +207,10 @@ int ch347_read(dev_ctx *ch347_ctx, uint8_t *data, uint32_t *len)
     int tmp_length = 0;
     int size = *len;
     ret = libusb_bulk_transfer(ch347_ctx->op_handle,
-                               CH347_EP_IN,
-                               (char *)data,
-                               size,
-                               &tmp_length, 100);
+        CH347_EP_IN,
+        (char*)data,
+        size,
+        &tmp_length, 100);
 
     *len = tmp_length;
     if (ret < 0) {

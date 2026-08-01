@@ -9,7 +9,7 @@
 #define STRINGIFY(x) #x
 #define TOSTRING(x)  STRINGIFY(x)
 
-int DEFAULT_JTAG_SPEED = 30000000; // 30 Mhz
+int DEFAULT_JTAG_SPEED = 3750000; // 3.75 Mhz
 
 static int jtag_state;
 static int verbose = 0;
@@ -26,30 +26,30 @@ dev_ctx xvcd_dev[16];
 static int jtag_step(int state, int tms)
 {
     static const int next_state[num_states][2] =
-        {
-            [test_logic_reset] = {run_test_idle, test_logic_reset},
-            [run_test_idle] = {run_test_idle, select_dr_scan},
+    {
+        [test_logic_reset] = {run_test_idle, test_logic_reset},
+        [run_test_idle] = {run_test_idle, select_dr_scan},
 
-            [select_dr_scan] = {capture_dr, select_ir_scan},
-            [capture_dr] = {shift_dr, exit1_dr},
-            [shift_dr] = {shift_dr, exit1_dr},
-            [exit1_dr] = {pause_dr, update_dr},
-            [pause_dr] = {pause_dr, exit2_dr},
-            [exit2_dr] = {shift_dr, update_dr},
-            [update_dr] = {run_test_idle, select_dr_scan},
+        [select_dr_scan] = {capture_dr, select_ir_scan},
+        [capture_dr] = {shift_dr, exit1_dr},
+        [shift_dr] = {shift_dr, exit1_dr},
+        [exit1_dr] = {pause_dr, update_dr},
+        [pause_dr] = {pause_dr, exit2_dr},
+        [exit2_dr] = {shift_dr, update_dr},
+        [update_dr] = {run_test_idle, select_dr_scan},
 
-            [select_ir_scan] = {capture_ir, test_logic_reset},
-            [capture_ir] = {shift_ir, exit1_ir},
-            [shift_ir] = {shift_ir, exit1_ir},
-            [exit1_ir] = {pause_ir, update_ir},
-            [pause_ir] = {pause_ir, exit2_ir},
-            [exit2_ir] = {shift_ir, update_ir},
-            [update_ir] = {run_test_idle, select_dr_scan}};
+        [select_ir_scan] = {capture_ir, test_logic_reset},
+        [capture_ir] = {shift_ir, exit1_ir},
+        [shift_ir] = {shift_ir, exit1_ir},
+        [exit1_ir] = {pause_ir, update_ir},
+        [pause_ir] = {pause_ir, exit2_ir},
+        [exit2_ir] = {shift_ir, update_ir},
+        [update_ir] = {run_test_idle, select_dr_scan} };
 
     return next_state[state][tms];
 }
 
-void printTDO(const unsigned char *buf, int bitLen)
+void printTDO(const unsigned char* buf, int bitLen)
 {
     printf(" TDO: ");
     for (int i = 0; i < bitLen; i += 8) {
@@ -58,7 +58,7 @@ void printTDO(const unsigned char *buf, int bitLen)
     printf("\n");
 }
 
-int getInt32(unsigned char *data)
+int getInt32(unsigned char* data)
 {
     // Return an int from the received byte string, data. data is
     // expected to be 4 bytes long.
@@ -73,7 +73,7 @@ int getInt32(unsigned char *data)
     return num;
 }
 
-void putInt32(unsigned char *data, int num)
+void putInt32(unsigned char* data, int num)
 {
     // Convert the int32_t number, num, into a 4-byte, little endian
     // string pointed to by data
@@ -95,7 +95,7 @@ void putInt32(unsigned char *data, int num)
 //   after going test_logic_reset. This ensures that one
 //   client can't disrupt the other client's IR or state.
 //
-int handle_data(dev_ctx *ch347_ctx, socket_t fd, unsigned long frequency)
+int handle_data(dev_ctx* ch347_ctx, socket_t fd, unsigned long frequency)
 {
     int i;
     int seen_tlr = 0;
@@ -103,7 +103,7 @@ int handle_data(dev_ctx *ch347_ctx, socket_t fd, unsigned long frequency)
     const char xvcInfo[] = "xvcServer_v1.0:" TOSTRING(VECTOR_IN_SZ) "\n";
     do {
         char cmd[16];
-        unsigned char buffer[2048], result[2048];
+        unsigned char buffer[40960], result[40960];
         // unsigned char buffer[4096], result[4096];
 
         if (sread(fd, cmd, 2) != 1)
@@ -122,7 +122,8 @@ int handle_data(dev_ctx *ch347_ctx, socket_t fd, unsigned long frequency)
                 printf("\t Replied with %s\n", xvcInfo);
             }
             break;
-        } else if (memcmp(cmd, "se", 2) == 0) { // 速度设置
+        }
+        else if (memcmp(cmd, "se", 2) == 0) { // 速度设置
             if (sread(fd, cmd, 9) != 1)
                 return 1;
 
@@ -132,8 +133,9 @@ int handle_data(dev_ctx *ch347_ctx, socket_t fd, unsigned long frequency)
             // if frequency argument is non-0, use it instead of the
             // period from the settck: command
             if (frequency == 0) {
-                period = getInt32((unsigned char *)cmd + 5);
-            } else {
+                period = getInt32((unsigned char*)cmd + 5);
+            }
+            else {
                 period = 1000000000 / frequency;
             }
 
@@ -156,14 +158,16 @@ int handle_data(dev_ctx *ch347_ctx, socket_t fd, unsigned long frequency)
                 printf("\t Replied with '%d'\n\n", actPeriod);
             }
             break;
-        } else if (memcmp(cmd, "sh", 2) == 0) {
+        }
+        else if (memcmp(cmd, "sh", 2) == 0) {
             if (sread(fd, cmd, 4) != 1) {
                 return 1;
             }
             if (vlevel > 1) {
                 printf("%u : Received command: 'shift'\n", (int)time(NULL));
             }
-        } else {
+        }
+        else {
             fprintf(stderr, "invalid cmd '%s'\n", cmd);
             // return 1;
         }
@@ -175,11 +179,11 @@ int handle_data(dev_ctx *ch347_ctx, socket_t fd, unsigned long frequency)
         }
 
         int len;
-        len = getInt32((unsigned char *)cmd + 6);
+        len = getInt32((unsigned char*)cmd + 6);
 
         int nr_bytes = (len + 7) / 8;
         if (nr_bytes * 2 > sizeof(buffer)) {
-            fprintf(stderr, "buffer size exceeded\n");
+            fprintf(stderr, "datalen : %d, buffer size exceeded\n", nr_bytes * 2);
             return 1;
         }
 
@@ -210,7 +214,8 @@ int handle_data(dev_ctx *ch347_ctx, socket_t fd, unsigned long frequency)
             (jtag_state == exit1_dr && len == 4 && buffer[0] == 0x0b)) {
             if (verbose)
                 printf("ignoring bogus jtag state movement in jtag_state %d\n", jtag_state);
-        } else {
+        }
+        else {
             for (i = 0; i < len; ++i) {
                 // Do the actual cycle.
                 int tms = !!(buffer[i / 8] & (1 << (i & 7)));
@@ -230,7 +235,7 @@ int handle_data(dev_ctx *ch347_ctx, socket_t fd, unsigned long frequency)
             }
         }
 
-        if (send(fd, (const char *)result, nr_bytes, 0) != nr_bytes) {
+        if (send(fd, (const char*)result, nr_bytes, 0) != nr_bytes) {
             printf("Send failed with error: %d\n", get_last_error());
             return 1;
         }
@@ -261,7 +266,7 @@ void usage(void)
     exit(0);
 }
 
-int main(int argc, char **argv)
+int main(int argc, char** argv)
 {
     int ret = 0;
     int i, c, iResult;
@@ -273,37 +278,43 @@ int main(int argc, char **argv)
     for (int i = 1; i < argc; ++i) {
         if (!strcmp(argv[i], "-h") || !strcmp(argv[i], "--help")) {
             usage();
-        } else if (!strcmp(argv[i], "-a") || !strcmp(argv[i], "--address") && i + 1 < argc) {
+        }
+        else if (!strcmp(argv[i], "-a") || !strcmp(argv[i], "--address") && i + 1 < argc) {
             strcpy(szAddress, argv[i + 1]);
             ++i;
-        } else if (!strcmp(argv[i], "-p") || !strcmp(argv[i], "--port") && i + 1 < argc) {
+        }
+        else if (!strcmp(argv[i], "-p") || !strcmp(argv[i], "--port") && i + 1 < argc) {
             iPort = atoi(argv[i + 1]);
             printf("port: %d\n", iPort);
             ++i;
-        } else if (!strcmp(argv[i], "-i") || !strcmp(argv[i], "--index") && i + 1 < argc) {
+        }
+        else if (!strcmp(argv[i], "-i") || !strcmp(argv[i], "--index") && i + 1 < argc) {
             iIndex_ch347 = atoi(argv[i + 1]);
             ++i;
-        } else if (!strcmp(argv[i], "-s") || !strcmp(argv[i], "--speed") && i + 1 < argc) {
+        }
+        else if (!strcmp(argv[i], "-s") || !strcmp(argv[i], "--speed") && i + 1 < argc) {
             DEFAULT_JTAG_SPEED = atoi(argv[i + 1]);
             ++i;
-        } else if (!strcmp(argv[i], "-S") || !strcmp(argv[i], "--serialnum") && i + 1 < argc) {
+        }
+        else if (!strcmp(argv[i], "-S") || !strcmp(argv[i], "--serialnum") && i + 1 < argc) {
             strcpy(serialNumber, argv[i + 1]);
             ++i;
-        } else {
+        }
+        else {
             usage();
         }
     }
 #if PLATFORM_WINDOWS
     xvcd_dev[iIndex_ch347].usb_index = iIndex_ch347;
 #else
-    libusb_context *ctx = NULL;
-    libusb_device **devs;
-    libusb_device_handle *dev_handle = NULL;
+    libusb_context* ctx = NULL;
+    libusb_device** devs;
+    libusb_device_handle* dev_handle = NULL;
     uint8_t serial_idx;  // 序列号索引
     uint8_t product_idx; // 产品描述符索引
     uint8_t manu_idx;    // 厂商描述符索引
     uint8_t dev_index = 0;
-    uint8_t *NA = "N/A";
+    uint8_t* NA = "N/A";
     uint32_t r = 0;
 
     ret = libusb_init(&ctx); // 初始化上下文
@@ -321,7 +332,7 @@ int main(int argc, char **argv)
 
     // 遍历设备，按VID/PID筛选目标设备
     for (int i = 0; i < cnt; i++) {
-        libusb_device *dev = devs[i];
+        libusb_device* dev = devs[i];
         struct libusb_device_descriptor desc;
         libusb_get_device_descriptor(dev, &desc);
         if (desc.idVendor == CH347_VENDOR_ID && (desc.idProduct == CH347T_PRODUCT_ID || desc.idProduct == CH347F_PRODUCT_ID)) {
@@ -337,11 +348,11 @@ int main(int argc, char **argv)
                 break;
             }
             printf("Current index: %d\n", dev_index);
-            r = libusb_get_string_descriptor_ascii(dev_handle, manu_idx, (unsigned char *)xvcd_dev[dev_index].usb_manu, sizeof(xvcd_dev[dev_index].usb_manu));
+            r = libusb_get_string_descriptor_ascii(dev_handle, manu_idx, (unsigned char*)xvcd_dev[dev_index].usb_manu, sizeof(xvcd_dev[dev_index].usb_manu));
             printf("厂商: %s\n", r > 0 ? xvcd_dev[dev_index].usb_manu : NA);
-            r = libusb_get_string_descriptor_ascii(dev_handle, product_idx, (unsigned char *)xvcd_dev[dev_index].usb_product, sizeof(xvcd_dev[dev_index].usb_product));
+            r = libusb_get_string_descriptor_ascii(dev_handle, product_idx, (unsigned char*)xvcd_dev[dev_index].usb_product, sizeof(xvcd_dev[dev_index].usb_product));
             printf("产品: %s\n", r > 0 ? xvcd_dev[dev_index].usb_product : NA);
-            r = libusb_get_string_descriptor_ascii(dev_handle, serial_idx, (unsigned char *)xvcd_dev[dev_index].usb_serial, sizeof(xvcd_dev[dev_index].usb_serial));
+            r = libusb_get_string_descriptor_ascii(dev_handle, serial_idx, (unsigned char*)xvcd_dev[dev_index].usb_serial, sizeof(xvcd_dev[dev_index].usb_serial));
             printf("序列号: %s\n", r > 0 ? xvcd_dev[dev_index].usb_serial : NA);
 
             xvcd_dev[dev_index].usb_vid = desc.idVendor;
@@ -363,6 +374,7 @@ int main(int argc, char **argv)
         fprintf(stderr, "io_init failed\n");
         return 1;
     }
+    io_set_period(&xvcd_dev[iIndex_ch347], DEFAULT_JTAG_SPEED);
 
     iResult = network_init();
     if (iResult != 0) {
@@ -379,14 +391,14 @@ int main(int argc, char **argv)
     }
 
     i = 1;
-    setsockopt(s, SOL_SOCKET, SO_REUSEADDR, (char *)&i, sizeof i);
+    setsockopt(s, SOL_SOCKET, SO_REUSEADDR, (char*)&i, sizeof i);
 
     memset(&address, 0, sizeof(address));
     address.sin_addr.s_addr = strcmp(szAddress, "") ? inet_addr(szAddress) : INADDR_ANY;
     address.sin_port = htons(iPort);
     address.sin_family = AF_INET;
 
-    iResult = bind(s, (struct sockaddr *)&address, sizeof(address));
+    iResult = bind(s, (struct sockaddr*)&address, sizeof(address));
     if (iResult == __SOCKET_ERROR) {
         printf("Bind failed with error: %d\n", get_last_error());
         close_socket(s);
@@ -411,7 +423,8 @@ int main(int argc, char **argv)
     if (verbose) {
         puts("Started");
     }
-
+    fflush(stdout);
+    fflush(stderr);
     while (1) {
         fd_set read = conn, except = conn;
         socket_t fd;
@@ -428,20 +441,21 @@ int main(int argc, char **argv)
                     socket_t newfd;
                     int nsize = sizeof(address);
 
-                    newfd = accept(s, (struct sockaddr *)&address, &nsize);
+                    newfd = accept(s, (struct sockaddr*)&address, &nsize);
                     if (verbose) {
                         printf("connection accepted - fd %d\n", newfd);
                     }
                     if (newfd == INVALID_SOCKET_VAL) {
                         printf("accept failed with error: %d\n", get_last_error());
-                    } else {
+                    }
+                    else {
                         puts("setting TCP_NODELAY to 1");
                         int flag = 1;
                         int optResult = setsockopt(newfd,
-                                                   IPPROTO_TCP,
-                                                   TCP_NODELAY,
-                                                   (char *)&flag,
-                                                   sizeof(flag));
+                            IPPROTO_TCP,
+                            TCP_NODELAY,
+                            (char*)&flag,
+                            sizeof(flag));
                         if (optResult < 0) {
                             perror("TCP_NODELAY error");
                         }
@@ -481,12 +495,15 @@ int main(int argc, char **argv)
                     break;
             }
         }
+        fflush(stdout);
+        fflush(stderr);
     }
 
     close_socket(s);
     network_cleanup();
     // Un-map IOs.
     io_close(&xvcd_dev[iIndex_ch347]);
-
+    fflush(stdout);
+    fflush(stderr);
     return 0;
 }

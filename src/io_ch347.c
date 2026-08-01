@@ -8,7 +8,7 @@ unsigned int iIndex = 0;
 
 uint8_t ibuf[MAX_BUFFER];
 uint8_t _obuf[MAX_BUFFER];
-uint8_t *obuf = _obuf;
+uint8_t* obuf = _obuf;
 
 int get_obuf_length()
 {
@@ -25,12 +25,12 @@ bool isFull()
     return get_obuf_length() == 0;
 }
 
-int flush(dev_ctx *ch347_ctx)
+int flush(dev_ctx* ch347_ctx)
 {
     return usb_xfer(ch347_ctx, 0, 0, 0, false);
 }
 
-int io_init(dev_ctx *ch347_ctx)
+int io_init(dev_ctx* ch347_ctx)
 {
     int ret = 0;
     ret = ch347_open(ch347_ctx);
@@ -38,24 +38,17 @@ int io_init(dev_ctx *ch347_ctx)
         printf("Open CH347 fail.\n");
         return -1;
     }
-
-    ret = ch347_jtag_init(ch347_ctx, 4);
-    if (ret < 0) {
-        printf("CH347Jtag_INIT failed: %d\n", ret);
-        return -1;
-    }
-
     return 0;
 }
 
-int io_set_period(dev_ctx *ch347_ctx, unsigned long frequency)
+int io_set_period(dev_ctx* ch347_ctx, unsigned long frequency)
 {
     int i = 0;
     int clockIndex = 0;
     int RetVal;
     int period;
     unsigned long clock_rate = frequency;
-    int speed_clock[] = {KHZ(468.75), KHZ(937.5), MHZ(1.875), MHZ(3.75), MHZ(7.5), MHZ(15), MHZ(30), MHZ(60)};
+    int speed_clock[] = { KHZ(468.75), KHZ(937.5), MHZ(1.875), MHZ(3.75), MHZ(7.5), MHZ(15), MHZ(30), MHZ(60) };
     // int speed_clock[] = {MHZ(1.875), MHZ(3.75), MHZ(7.5), MHZ(15), MHZ(30), MHZ(60)};
 
     for (i = 0; i < sizeof(speed_clock) / sizeof(int); i++) {
@@ -79,16 +72,16 @@ int io_set_period(dev_ctx *ch347_ctx, unsigned long frequency)
     return period;
 }
 
-int writeTDI(dev_ctx *ch347_ctx, const uint8_t *tx, uint8_t *rx, uint32_t len, bool end)
+int writeTDI(dev_ctx* ch347_ctx, const uint8_t* tx, uint8_t* rx, uint32_t len, bool end)
 {
     if (len == 0) {
         return 0;
     }
     unsigned bytes = (len - (end ? 1 : 0)) / 8;
     unsigned bits = len - bytes * 8;
-    uint8_t *rptr = rx;
-    const uint8_t *tptr = tx;
-    const uint8_t *txend = tx + bytes;
+    uint8_t* rptr = rx;
+    const uint8_t* tptr = tx;
+    const uint8_t* txend = tx + bytes;
     uint8_t cmd = (rx != NULL) ? CH347_CMD_JTAG_DATA_SHIFT_RD : CH347_CMD_JTAG_DATA_SHIFT;
     while (tptr < txend) {
         if (get_obuf_length() < 4) {
@@ -103,7 +96,8 @@ int writeTDI(dev_ctx *ch347_ctx, const uint8_t *tx, uint8_t *rx, uint32_t len, b
         int chunk = (txend - tptr < avail) ? txend - tptr : avail;
         if (tx) {
             memcpy(&obuf[3], tptr, chunk);
-        } else {
+        }
+        else {
             memset(&obuf[3], 0, chunk);
         }
         tptr += chunk;
@@ -132,9 +126,9 @@ int writeTDI(dev_ctx *ch347_ctx, const uint8_t *tx, uint8_t *rx, uint32_t len, b
     if (get_obuf_length() < (int)(4 + bits * 2)) {
         flush(ch347_ctx);
     }
-    uint8_t *ptr = &obuf[3];
+    uint8_t* ptr = &obuf[3];
     uint8_t x = 0;
-    const uint8_t *bptr = tx + bytes;
+    const uint8_t* bptr = tx + bytes;
     for (unsigned i = 0; i < bits; ++i) {
         uint8_t txb = (tx) ? bptr[i >> 3] : 0;
         uint8_t _tdi = (txb & (1 << (i & 7))) ? TDI_H : 0;
@@ -165,16 +159,17 @@ int writeTDI(dev_ctx *ch347_ctx, const uint8_t *tx, uint8_t *rx, uint32_t len, b
     for (unsigned i = 0; i < size; ++i) {
         if (ibuf[3 + i] == 0x01) {
             *rptr |= (0x01 << i);
-        } else {
+        }
+        else {
             *rptr &= ~(0x01 << i);
         }
     }
     return EXIT_SUCCESS;
 }
 
-bool is_all_zero(const uint8_t *ptr, size_t size)
+bool is_all_zero(const uint8_t* ptr, size_t size)
 {
-    unsigned char *byte_ptr = (unsigned char *)ptr;
+    unsigned char* byte_ptr = (unsigned char*)ptr;
 
     for (size_t i = 0; i < size; i++) {
         if (byte_ptr[i] != 0) {
@@ -184,7 +179,7 @@ bool is_all_zero(const uint8_t *ptr, size_t size)
     return true;
 }
 
-int io_scan(dev_ctx *ch347_ctx, const unsigned char *TMS, const unsigned char *TDI, unsigned char *TDO, int bits)
+int io_scan(dev_ctx* ch347_ctx, const unsigned char* TMS, const unsigned char* TDI, unsigned char* TDO, int bits)
 {
     unsigned char v;
     unsigned char CmdBuffer[2 * 16384 + 512];
@@ -205,7 +200,7 @@ int io_scan(dev_ctx *ch347_ctx, const unsigned char *TMS, const unsigned char *T
     if (is_all_zero(TMS, (bits + 7) / 8)) {
         // set tck to low
         v = TCK_L | TMS_L | TDI_L;
-        unsigned char settck[] = {0xD2, 0x01, 0x00, 0x00};
+        unsigned char settck[] = { 0xD2, 0x01, 0x00, 0x00 };
         // should return D2 D0 00
         int len = 4;
         if (!ch347_write(ch347_ctx, settck, &len) || len != 4) {
@@ -245,38 +240,48 @@ int io_scan(dev_ctx *ch347_ctx, const unsigned char *TMS, const unsigned char *T
                 v |= TMS_H;
             }
             if (TDI[nb8 + (i / 8)] & (1 << (i & 7))) {
-                 v |= TDI_H;
+                v |= TDI_H;
             }
-	    CmdBuffer[BI++] = v;
-	    CmdBuffer[BI++] = v | TCK_H;
+            CmdBuffer[BI++] = v;
+            CmdBuffer[BI++] = v | TCK_H;
         }
         CmdBuffer[BI++] = v & ~TCK_H;
         CmdBuffer[1] = BI - 3;
         CmdBuffer[2] = (BI - 3) >> 8;
 
         // 添加用于处理大包数据时组包操作参数
-        RetVal = ch347_write(ch347_ctx, CmdBuffer, &BI);
-        if (!RetVal) {
-            printf("CH347 Write data failed.\n");
-            return -1;
+        uint32_t total_write = BI;
+        uint32_t written = 0;
+        while (written < total_write) {
+            uint32_t wlen = total_write - written;
+            RetVal = ch347_write(ch347_ctx, CmdBuffer + written, &wlen);
+            if (!RetVal) {
+                printf("CH347 Write data failed.\n");
+                return -1;
+            }
+            if (wlen == 0) {
+                printf("CH347 Write data stalled.\n");
+                return -1;
+            }
+            written += wlen;
         }
 
         Txlen = length + 3;
-        RetVal = ch347_read(ch347_ctx, rbuffer, &Txlen);
-        if (!RetVal) {
-            printf("CH347 read data failed.\n");
-            return -1;
-        }
-        memcpy(&buffer[DI], &rbuffer[CH347_CMD_HEADER], Txlen);
-
-        if (Txlen != (length + 3)) {
-            RetVal = ch347_read(ch347_ctx, rbuffer, &BI);
+        uint32_t total_read = 0;
+        while (total_read < Txlen) {
+            uint32_t rlen = Txlen - total_read;
+            RetVal = ch347_read(ch347_ctx, rbuffer + total_read, &rlen);
             if (!RetVal) {
                 printf("CH347 read data failed.\n");
                 return -1;
             }
-            memcpy(&buffer[DI + Txlen], rbuffer, BI);
+            if (rlen == 0) {
+                printf("CH347 read data stalled.\n");
+                return -1;
+            }
+            total_read += rlen;
         }
+        memcpy(&buffer[DI], &rbuffer[CH347_CMD_HEADER], Txlen);
         BI = 0;
         memset(CmdBuffer, 0, sizeof(CmdBuffer));
 
@@ -294,12 +299,12 @@ int io_scan(dev_ctx *ch347_ctx, const unsigned char *TMS, const unsigned char *T
     return 0;
 }
 
-void io_close(dev_ctx *ch347_ctx)
+void io_close(dev_ctx* ch347_ctx)
 {
     ch347_close(ch347_ctx);
 }
 
-int usb_xfer(dev_ctx *ch347_ctx, unsigned wlen, unsigned rlen, unsigned *ract, bool defer)
+int usb_xfer(dev_ctx* ch347_ctx, unsigned wlen, unsigned rlen, unsigned* ract, bool defer)
 {
     uint32_t actual_length = 0;
 
@@ -332,7 +337,7 @@ int usb_xfer(dev_ctx *ch347_ctx, unsigned wlen, unsigned rlen, unsigned *ract, b
     }
     obuf = _obuf;
     int rlen_total = 0;
-    uint8_t *pibuf = ibuf;
+    uint8_t* pibuf = ibuf;
     if (rlen) {
         while (rlen) {
             actual_length = rlen;

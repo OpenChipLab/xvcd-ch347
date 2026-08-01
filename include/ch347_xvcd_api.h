@@ -54,7 +54,7 @@
 #define HW_TDO_BUF_SIZE              4096
 #define SF_PACKET_BUF_SIZE           51200 /* Command packet length */
 #define UCMDPKT_DATA_MAX_BYTES_USBHS 507   /* The data length contained in each command packet during USB high-speed operation */
-#define UCMDPKT_DATA_MAX_BITS_USBHS  248   /* bit mode transfer 248 byte */
+#define UCMDPKT_DATA_MAX_BITS_USBHS  2000   /* bit mode transfer 2000 byte */
 #define USBC_PACKET_USBHS            512   /* Maximum data length per packet at USB high speed */
 #define USBC_PACKET_USBHS_SINGLE     510   /* usb high speed max package length */
 #define CH347_CMD_HEADER             3     /* Protocol header length */
