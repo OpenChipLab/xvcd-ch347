@@ -1,60 +1,28 @@
-# xvcd-ch347
+# CH347 Xilinx Virtual Cable（XVC）
 
-CH347 Xilinx Virtual Cable
+通过 CH347 把本地 JTAG 链提供给 Vivado 的 XVC 客户端。适合希望在 Vivado 里识别和调试 Xilinx FPGA 的用户。
 
-xvcd_ch347 of XVC (Xilinx Virtual Cable) protocol based on xvcd (https://github.com/tmbinc/xvcd)
+**[Windows GUI 下载](https://github.com/OpenChipLab/xvcd-ch347/releases/tag/CH347_XVCD_GUI)** · [源码与原项目](https://github.com/AIOT-CAT/xvcd-ch347)
 
-## Compile
+## 先识别器件
 
-### Windows
+1. 按板卡说明接好 CH347 与 FPGA 的 JTAG，检查供电、地线和 I/O 电平。
+2. Windows 解压 GUI 后启动 XVC 服务。先在本机使用，不要把可操作 JTAG 的服务直接暴露到公网。
+3. 在 Vivado Hardware Manager 里连接该服务显示的主机和端口，先确认能看到目标器件，再选择位流下载。若链路不稳定，先降低 JTAG 时钟。
 
-First, ensure you have Git and either Visual Studio (requires a license for commercial use) or Build Tools for Visual Studio (free from Microsoft) installed.
+## 从源码构建
 
-Open **Developer PowerShell for Visual Studio** and run the following commands:
-
-```powershell
-git clone https://github.com/AIOT-CAT/xvcd-ch347.git
-New-Item -Path 'xvcd-ch347\build' -ItemType Directory
-Set-Location 'xvcd-ch347\build'
-cmake ..
-cmake --build . --config Release
+```text
+git clone https://github.com/OpenChipLab/xvcd-ch347.git
+cd xvcd-ch347
+cmake -S . -B build
+cmake --build build --config Release
 ```
 
-To obtain `CH347DLLA64.DLL`, download it from: [https://www.wch.cn/downloads/CH341PAR\_ZIP.html](https://www.wch.cn/downloads/CH341PAR_ZIP.html).
+- **Windows**：使用 Visual Studio 的 Developer PowerShell，按原项目要求准备 WCH 的 [CH347DLLA64.DLL](https://www.wch.cn/downloads/CH341PAR_ZIP.html)。
+- **Linux**：先装 C/C++ 编译工具、CMake 和 libusb 1.0 开发包。上面的 Windows GUI 下载不是 Linux 安装包。
 
-### Linux
-
-First install dependences:
-
-```bash
-sudo apt-get update
-sudo apt-get install libusb-1.0-0-dev
-# This installs libusb 0.0.1, no need to install unless you clear what you are doing.
-# sudo apt-get install libusb-dev
-sudo apt install build-essential cmake
-```
-
-or you can install libusb manually from: https://github.com/libusb/libusb.git
-
-```bash
-git clone https://github.com/AIOT-CAT/xvcd-ch347.git
-mkdir -p xvcd-ch347/build
-cd xvcd-ch347/build
-cmake ..
-make
-```
-
-## FAQ
-
-1. **About clock**
-
-   Support : `KHZ(468.75)`, `KHZ(937.5)`, `MHZ(1.875)`, `MHZ(3.75)`, `MHZ(7.5)`, `MHZ(15)`, `MHZ(30)`, `MHZ(60)`.
-
-   If you need to set a 10MHz clock, choose 15MHz or 7.5MHz, and modify the `DEFAULT_JTAG-SPEED` variable in `xvcd_win.c` to correspond to the clock, such as `150000000`.
-
-   If you have a better way to accelerate the speed of this xvcd, please communicate with me for research, or if there are other integrated methods such as Vivado, we can also communicate together. If there are results, we can open them up again to serve more developers, **oidcatiot@163.com**
+本项目源自 [AIOT-CAT/xvcd-ch347](https://github.com/AIOT-CAT/xvcd-ch347)，XVC 实现基于 [xvcd](https://github.com/tmbinc/xvcd)。
 
 
-2. **TODO**
-
-   Operation in remote server mode...
+[更多 OpenChipLab 工具](https://github.com/OpenChipLab)
